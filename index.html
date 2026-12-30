@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before the Wilt: crop water-stress detection from RGB and thermal images</title>
+<meta name="description" content="Finds water stress in okra before the leaves show it, by reading leaf temperature through an aligned colour photo.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%2332164d'/><path d='M16 5c6 6 8 10 8 14a8 8 0 0 1-16 0c0-4 2-8 8-14z' fill='%23ffcb3c'/></svg>">
+<link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="#monitor">Before the Wilt</a>
+  <nav aria-label="Views">
+    <a href="#monitor">Live demo</a><a href="#images">Your images</a><a href="#results">Results</a><a href="#method">Method</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+
+<section class="view" id="monitor">
+  <div class="bench">
+    <div class="stage">
+      <canvas id="photo" width="480" height="360" tabindex="0" role="img" aria-describedby="lens-help"></canvas>
+      <canvas id="heat" width="480" height="360" aria-hidden="true"></canvas>
+      <div id="ring" aria-hidden="true"></div>
+      <p id="lens-help">Drag the thermal lens over the plant, or focus it and use the arrow keys.</p>
+    </div>
+    <div class="story">
+      <h1 id="headline"></h1>
+      <p id="substory"></p>
+      <dl class="readings">
+        <div><dt>Leaf temperature</dt><dd id="r-tc"></dd></div>
+        <div><dt>Leaf minus air</dt><dd id="r-dt"></dd></div>
+        <div><dt>Stress index (CWSI)</dt><dd id="r-cwsi"></dd></div>
+        <div><dt>Air dryness (VPD)</dt><dd id="r-vpd"></dd></div>
+      </dl>
+      <fieldset class="seg"><legend>What to show</legend>
+        <label><input type="radio" name="layer" value="lens" checked><span>Thermal lens</span></label>
+        <label><input type="radio" name="layer" value="raw"><span>Before alignment</span></label>
+        <label><input type="radio" name="layer" value="leaf"><span>Leaf pixels only</span></label>
+      </fieldset>
+      <div class="scale" aria-hidden="true"><span id="s-lo"></span><canvas id="ramp" width="200" height="1"></canvas><span id="s-hi"></span></div>
+    </div>
+  </div>
+  <div class="scrub">
+    <button id="play" type="button">Play the dry-down</button>
+    <label for="time" id="time-label"></label>
+    <input id="time" type="range" min="0" max="23" value="0">
+  </div>
+  <p class="notice"><strong>Simulated plant.</strong> Images and readings on this page come from a plant model, so you can see how the method works. They are not project results.</p>
+
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <h2 id="chart-title"></h2>
+        <p>The dashed line is the alert threshold. An alert needs two captures in a row above it, so one noisy reading cannot raise an alarm.</p>
+      </div>
+      <figure><div id="chart"></div><details><summary>Show the readings as a table</summary><div class="scroll" id="chart-table"></div></details></figure>
+    </div>
+
+    <h2>All 48 pots on the bench</h2>
+    <p>24 pots are watered. The other 24 stop getting water, half on day 1 and half on day 3. Choose a pot to inspect it above.</p>
+    <div id="pots" class="pots"></div>
+    <ul class="key"><li><i class="k-cool"></i>Cool leaves</li><li><i class="k-hot"></i>Hot leaves</li><li><i class="k-alert"></i>Alert raised</li><li><i class="k-wilt"></i>Wilting visible</li></ul>
+
+    <div class="split tune">
+      <div>
+        <h2>Set the alert threshold</h2>
+        <p>A low threshold warns early but cries wolf. The project's limit is false alarms on at most 10% of watered pot-days.</p>
+        <label for="threshold">Alert when CWSI is above <output id="t-out"></output></label>
+        <input id="threshold" type="range" min="0.05" max="0.95" step="0.01">
+        <button id="best" type="button">Use the earliest threshold within the limit</button>
+      </div>
+      <div class="outcome" aria-live="polite">
+        <p class="big"><span id="o-lead"></span> hours</p>
+        <p>median warning before visible wilting</p>
+        <p id="o-rest"></p>
+        <p id="o-compare"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="images" hidden>
+  <div class="wrap">
+    <h1>Read leaf temperature from your own images</h1>
+    <p class="lede">Add a photo and the thermal reading of the same plant. Everything runs in this browser; nothing is uploaded.</p>
+    <form id="up" class="form">
+      <label>Colour photo <input type="file" id="f-rgb" accept="image/*"></label>
+      <label>Thermal file, a CSV grid in °C <input type="file" id="f-th" accept=".csv,.txt,text/csv,text/plain"></label>
+      <label>Air temperature, °C <input type="number" id="f-ta" step="0.1" min="-10" max="60" value="30" required></label>
+      <label>Relative humidity, % <input type="number" id="f-rh" step="1" min="1" max="100" value="55" required></label>
+      <label>Wet reference, °C (optional) <input type="number" id="f-wet" step="0.1"></label>
+      <label>Dry reference, °C (optional) <input type="number" id="f-dry" step="0.1"></label>
+      <div class="actions"><button type="submit">Measure the plant</button><button type="button" id="sample" class="quiet">Load a simulated pair</button></div>
+    </form>
+    <p id="up-msg" role="status"></p>
+    <div id="align" hidden>
+      <h2>Line up the two images</h2>
+      <p>Click the same spot in the photo, then in the thermal image. Match at least four spots that are far apart, such as leaf tips or pot edges. With a keyboard, move the cross with the arrow keys and press Enter. Without matches, the thermal image is stretched to fit.</p>
+      <div class="pair"><canvas id="p-rgb" tabindex="0" role="application" aria-label="Photo. Arrow keys move the cross, Enter marks a point."></canvas><canvas id="p-th" tabindex="0" role="application" aria-label="Thermal image. Arrow keys move the cross, Enter marks a point."></canvas></div>
+      <p><span id="p-count" role="status"></span> <button type="button" id="p-clear" class="quiet">Clear points</button></p>
+    </div>
+    <div id="up-out" class="split" hidden><canvas id="o-img" role="img" aria-label="Leaf pixels coloured by temperature"></canvas><div><h2 id="up-head"></h2><dl class="readings dark" id="up-read"></dl><p id="up-note"></p></div></div>
+  </div>
+</section>
+
+<section class="view" id="results" hidden><div class="wrap" id="results-body"></div></section>
+
+<section class="view" id="method" hidden>
+  <div class="wrap">
+    <h1>How the system reaches a decision</h1>
+    <p class="lede">A thirsty plant closes its stomata, stops cooling itself and warms up. Drooping comes later. The colour photo finds the leaves; the thermal image says how hot they are.</p>
+    <ol class="steps">
+      <li><h2>Align the cameras</h2><p>The two cameras sit apart and have different lenses. Matched points give a homography that maps each photo pixel to its thermal pixel. Target: under 2 thermal pixels of error.</p></li>
+      <li><h2>Find the leaves</h2><p>An excess-green index with an Otsu threshold separates leaf from soil. The mask is then shrunk so that edge pixels, which mix leaf and soil, are dropped. Target: IoU of 0.85 or more against hand-drawn masks.</p></li>
+      <li><h2>Correct for weather</h2><p>CWSI places the leaf between a wet reference (0) and a dry reference (1) in the same frame, so a sensor that reads a few degrees off still gives the right index.</p></li>
+      <li><h2>Classify the plant</h2><p>One network branch reads the photo and one reads the thermal map. Cross-attention joins them, the temperature indices are added, and a GRU follows the last three captures.</p></li>
+      <li><h2>Decide</h2><p>Two captures in a row above the threshold raise an alert. If the leaves still look normal, it is a pre-symptomatic alert: irrigate now.</p></li>
+    </ol>
+    <h2>What exists today</h2>
+    <div class="scroll"><table><thead><tr><th scope="col">Part</th><th scope="col">Status</th></tr></thead><tbody>
+      <tr><td>Alignment, leaf mask, ΔT, VPD, CWSI and alert rule</td><td>Working in this app, checked by automated tests on simulated frames</td></tr>
+      <tr><td>Training notebook: 7 methods, 4 of them networks</td><td>Run twice on Kaggle on real images, 29 and 30 December 2026</td></tr>
+      <tr><td>Results on real plants</td><td>Two runs done on 24 soybean plants. The proposed model did not beat the thermal-only network in either. See Results</td></tr>
+      <tr><td>Okra pot trial, thermal camera rig and Raspberry Pi</td><td>Planned in the project timeline</td></tr>
+    </tbody></table></div>
+    <h2>Limits to state in the review</h2>
+    <ul class="plain">
+      <li>First results use soybean, not okra. The okra trial needs plants and a thermal camera.</li>
+      <li>It is one seven-day growth-chamber experiment with 24 plants, 12 of them dry. Field conditions are not tested.</li>
+      <li>No expert noted when symptoms appeared. We date them from shrinking leaf area, so lead time depends on that rule.</li>
+      <li>Air temperature was not logged with each photo. Leaf temperature is measured against the tray beside the plant, and the stress index uses watered training plants as its wet reference.</li>
+    </ul>
+    <p>Dataset: <a href="https://doi.org/10.17632/n4cbs5kd8v.2">Bentancor et al. 2026, soybean</a>, CC BY-SA 4.0. Week 1 report: <a href="docs/week-1-report.html">problem, literature, gap and methodology</a>.</p>
+    <p class="credit">Vedant Agrawal, Aviral Sharma and Diya Sharma. Guide: Dr. M. Mercy Theresa. Department of Data Science and Business Systems, SRM Institute of Science and Technology.</p>
+  </div>
+</section>
+</main>
+<div id="tip" role="presentation" hidden></div>
+<noscript><p class="notice">This app needs JavaScript. Turn it on and reload the page.</p></noscript>
+<script src="app/pipeline.js"></script><script src="app/simulate.js"></script><script src="app/results.js"></script><script src="app/app.js"></script>
+</body>
+</html>

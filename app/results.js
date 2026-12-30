@@ -1,0 +1,132 @@
+window.RESULTS = {
+ "dataset": "Soybean, growth chamber (Bentancor et al. 2026, CC BY-SA 4.0)",
+ "plants": 24,
+ "date": "2026-12-30",
+ "notes": [
+  "Visible symptoms are defined from leaf area, not by an expert: below 80% of the watered plants for two sessions in a row. 11 of 12 dry plants reached that point, and lead time covers those. 3 of 12 watered plants also crossed the line.",
+  "Leaf temperature is measured against the tray beside the plant, because air temperature was not logged with each photo.",
+  "Each test plant was scored by five networks trained with different seeds and plants. Its lead time is their mean, it counts as caught when most of them caught it, and its alert limit came from the 20 plants outside its fold.",
+  "Proposed model minus thermal-only network, mean over the same plants: -9.2 hours, 95% interval -18.8 to -1.4.",
+  "This is the second run. It was designed after seeing the first, in which each alert limit came from only 4 plants. There the thermal-only network gave 34 hours at 10% false alarms and the proposed model 0 hours at 19%.",
+  "One seven-day experiment with 24 plants. Field conditions are not tested."
+ ],
+ "methods": [
+  {
+   "name": "ΔT threshold",
+   "proposed": false,
+   "lead_h": 18.33333333333333,
+   "lead_lo": 0.0,
+   "lead_hi": 46.96666666666667,
+   "caught": 6,
+   "dry_plants": 11,
+   "false_alarm": 0.11904761904761905,
+   "auroc": 0.6721817216915255,
+   "macro_f1": null,
+   "ece": null
+  },
+  {
+   "name": "CWSI threshold",
+   "proposed": false,
+   "lead_h": 0.7866666666666674,
+   "lead_lo": 0.0,
+   "lead_hi": 46.96666666666667,
+   "caught": 5,
+   "dry_plants": 11,
+   "false_alarm": 0.10952380952380952,
+   "auroc": 0.7137381560119117,
+   "macro_f1": null,
+   "ece": null
+  },
+  {
+   "name": "RGB-only CNN",
+   "proposed": false,
+   "lead_h": 6.796666666666667,
+   "lead_lo": 1.1566666666666663,
+   "lead_hi": 15.37,
+   "caught": 3,
+   "dry_plants": 11,
+   "false_alarm": 0.10952380952380952,
+   "auroc": 0.6018439827169089,
+   "macro_f1": 0.5499913889683984,
+   "ece": 0.023267178458405993
+  },
+  {
+   "name": "Thermal-only CNN",
+   "proposed": false,
+   "lead_h": 15.986666666666668,
+   "lead_lo": 0.0,
+   "lead_hi": 42.79333333333333,
+   "caught": 7,
+   "dry_plants": 11,
+   "false_alarm": 0.1119047619047619,
+   "auroc": 0.6905746241078068,
+   "macro_f1": 0.519073243713959,
+   "ece": 0.0306149863244916
+  },
+  {
+   "name": "Early fusion",
+   "proposed": false,
+   "lead_h": 2.3133333333333326,
+   "lead_lo": 0.9933333333333337,
+   "lead_hi": 20.793333333333337,
+   "caught": 3,
+   "dry_plants": 11,
+   "false_alarm": 0.14761904761904762,
+   "auroc": 0.6374308106981562,
+   "macro_f1": 0.5284438470373555,
+   "ece": 0.07063645862127892
+  },
+  {
+   "name": "Proposed model",
+   "proposed": true,
+   "lead_h": 6.590000000000001,
+   "lead_lo": 0.0,
+   "lead_hi": 21.5,
+   "caught": 3,
+   "dry_plants": 11,
+   "false_alarm": 0.11666666666666667,
+   "auroc": 0.627000645645065,
+   "macro_f1": 0.5836799130085423,
+   "ece": 0.02301939351930363
+  },
+  {
+   "name": "Proposed, no physics",
+   "proposed": false,
+   "lead_h": 4.79,
+   "lead_lo": 0.0,
+   "lead_hi": 29.266666666666662,
+   "caught": 3,
+   "dry_plants": 11,
+   "false_alarm": 0.10952380952380952,
+   "auroc": 0.6367616656568392,
+   "macro_f1": 0.5950188737255858,
+   "ece": 0.0402385867367226
+  },
+  {
+   "name": "Proposed, single capture",
+   "proposed": false,
+   "lead_h": 12.430000000000001,
+   "lead_lo": 2.3133333333333326,
+   "lead_hi": 24.39,
+   "caught": 5,
+   "dry_plants": 11,
+   "false_alarm": 0.1119047619047619,
+   "auroc": 0.6259859032370346,
+   "macro_f1": 0.5790070002954986,
+   "ece": 0.022941877055530774
+  },
+  {
+   "name": "Late fusion",
+   "proposed": false,
+   "lead_h": 6.796666666666667,
+   "lead_lo": 0.0,
+   "lead_hi": 36.70333333333333,
+   "caught": 6,
+   "dry_plants": 11,
+   "false_alarm": 0.1261904761904762,
+   "auroc": 0.6681950245581467,
+   "macro_f1": 0.5756003941337152,
+   "ece": 0.06865287552315019
+  }
+ ]
+};
